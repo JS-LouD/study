@@ -1,163 +1,121 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
     <title>Study</title>
     <style>
-        body { font-family: "Courier New", Courier, monospace; background: white; color: black; padding: 10px; text-align: center; }
-        .header { font-size: 28px; font-weight: bold; border-bottom: 3px solid black; margin-bottom: 15px; }
-        .section { border: 2px solid black; margin-bottom: 15px; padding: 10px; position: relative; }
-        .label { font-size: 14px; font-weight: bold; text-transform: uppercase; margin-bottom: 8px; }
-        
-        /* Time Displays */
-        #timerDisp, #swDisp { font-size: 42px; font-weight: bold; margin: 5px 0; }
-        #breakStatus { font-size: 20px; color: black; font-weight: bold; display: none; margin-bottom: 10px; border: 2px dashed black; padding: 5px; }
-
-        /* Inputs & Buttons */
-        input[type="number"], input[type="text"] { border: 2px solid black; padding: 5px; font-size: 16px; margin-bottom: 10px; }
-        button { background: white; border: 2px solid black; padding: 10px; font-weight: bold; font-size: 14px; margin: 2px; -webkit-appearance: none; border-radius: 0; }
-        
-        .btn-break-on { background: black; color: white; width: 45%; font-size: 16px; margin-top: 10px; }
-        .btn-break-off { background: white; color: black; width: 45%; font-size: 16px; margin-top: 10px; display: none; }
-        
-        /* Checklist */
-        .list-container { text-align: left; margin: 10px auto; width: 95%; }
-        .item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ccc; font-size: 18px; }
-        input[type="checkbox"] { transform: scale(1.8); margin-right: 15px; }
-        .del-btn { border: 1px solid black; padding: 2px 8px; font-size: 14px; font-weight: bold; }
-        
-        #log { font-size: 13px; text-align: left; max-height: 80px; overflow-y: auto; border: 1px dashed black; padding: 5px; margin-top: 5px; }
+        body { font-family: monospace; background: white; color: black; text-align: center; padding: 5px; }
+        .section { border: 2px solid black; margin: 10px 0; padding: 10px; }
+        #timerDisp, #swDisp { font-size: 45px; font-weight: bold; margin: 10px 0; border: 1px solid #eee; }
+        button { background: white; border: 3px solid black; padding: 15px; font-size: 18px; margin: 4px; font-weight: bold; }
+        input { border: 2px solid black; padding: 8px; font-size: 18px; width: 60px; }
+        .item { display: block; text-align: left; padding: 12px; border-bottom: 1px solid black; font-size: 20px; }
+        input[type="checkbox"] { transform: scale(2); margin-right: 15px; }
+        #breakStatus { font-weight: bold; background: black; color: white; display: none; padding: 10px; }
     </style>
 </head>
 <body>
 
-    <div class="header">Study</div>
-
-    <div id="breakStatus">BREAK: 5:00</div>
+    <div id="breakStatus">BREAK ACTIVE</div>
 
     <div class="section">
-        <div class="label">Timer</div>
+        <strong>TIMER</strong>
         <div id="timerDisp">25:00</div>
-        <input type="number" id="customMin" style="width:50px" value="25">
-        <button onclick="setTimer()">Set</button>
-        <button id="tBtn" onclick="toggleTimer()">Start</button>
-        <button onclick="resetTimer()">Reset</button>
+        <input type="number" id="customMin" value="25">
+        <button onclick="setT()">Set</button>
+        <button id="tBtn" onclick="toggleT()">Start</button>
+        <button onclick="resetT()">Reset</button>
     </div>
 
     <div class="section">
-        <div class="label">Stopwatch</div>
+        <strong>STOPWATCH</strong>
         <div id="swDisp">00:00:00</div>
-        <button id="swBtn" onclick="toggleSw()">Start</button>
-        <button onclick="pauseSw()">Pause</button>
-        <button onclick="stopAndLogSw()">Stop & Log</button>
-        <div class="label" style="margin-top:10px;">Session Log</div>
-        <div id="log"></div>
+        <button id="swBtn" onclick="toggleS()">Start</button>
+        <button onclick="pauseS()">Pause</button>
+        <button onclick="logS()">Stop & Log</button>
+        <div id="log" style="font-size:12px; text-align:left; margin-top:10px;"></div>
     </div>
 
-    <button id="breakOnBtn" class="btn-break-on" onclick="triggerBreak()">BREAK ON</button>
-    <button id="breakOffBtn" class="btn-break-off" onclick="breakOff()">BREAK OFF</button>
-
-    <div class="section" style="margin-top:20px;">
-        <div class="label">Daily Revision (P-C-M)</div>
-        <div class="list-container">
-            <div class="item"><span><input type="checkbox"> Physics Recap</span></div>
-            <div class="item"><span><input type="checkbox"> Chemistry Recap</span></div>
-            <div class="item"><span><input type="checkbox"> Math Recap</span></div>
-        </div>
-    </div>
+    <button style="width:90%; background:black; color:white;" onclick="runBreak()">5 MIN BREAK</button>
+    <button id="bOff" style="width:90%; display:none;" onclick="stopBreak()">BREAK OFF</button>
 
     <div class="section">
-        <div class="label">Custom Tasks</div>
-        <input type="text" id="taskInput" style="width:65%" placeholder="Task...">
-        <button onclick="addTask()">Add</button>
-        <div class="list-container" id="customList"></div>
+        <strong>P-C-M REVISION</strong>
+        <div class="item"><input type="checkbox"> Physics</div>
+        <div class="item"><input type="checkbox"> Chemistry</div>
+        <div class="item"><input type="checkbox"> Math</div>
     </div>
 
     <script>
-        // --- TIMER ---
-        let tTime = 1500, tInterval = null, tRunning = false;
-        function setTimer() { tTime = parseInt(document.getElementById('customMin').value) * 60; updateTDisp(); }
-        function updateTDisp() {
-            let m = Math.floor(tTime/60), s = tTime%60;
-            document.getElementById('timerDisp').innerText = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
-        }
-        function toggleTimer() {
-            if(!tRunning) {
-                tRunning = true; document.getElementById('tBtn').innerText = "Pause";
-                tInterval = setInterval(()=>{ if(tTime > 0) { tTime--; updateTDisp(); } else { clearInterval(tInterval); alert("Timer End"); } }, 1000);
-            } else { clearInterval(tInterval); tRunning = false; document.getElementById('tBtn').innerText = "Start"; }
-        }
-        function resetTimer() { clearInterval(tInterval); tRunning = false; setTimer(); document.getElementById('tBtn').innerText = "Start"; }
+        // Use older var for better compatibility
+        var tTime = 1500, tInt = null, tOn = false;
+        var sTime = 0, sInt = null, sOn = false, sStart = "";
+        var bTime = 300, bInt = null;
 
-        // --- STOPWATCH ---
-        let swTime = 0, swInterval = null, swRunning = false, swStartTimeStr = "";
-        function toggleSw() {
-            if(!swRunning) {
-                if(swTime === 0) swStartTimeStr = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-                swRunning = true; document.getElementById('swBtn').innerText = "Running";
-                swInterval = setInterval(()=>{ swTime++; updateSwDisp(); }, 1000);
+        function updateT() {
+            var m = Math.floor(tTime/60), s = tTime%60;
+            document.getElementById('timerDisp').innerHTML = (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+        }
+
+        function setT() {
+            tTime = parseInt(document.getElementById('customMin').value) * 60;
+            updateT();
+        }
+
+        function toggleT() {
+            if(!tOn) {
+                tOn = true; document.getElementById('tBtn').innerHTML = "Pause";
+                tInt = setInterval(function(){
+                    if(tTime > 0) { tTime--; updateT(); }
+                    else { clearInterval(tInt); tOn = false; alert("Done"); }
+                }, 1000);
+            } else {
+                clearInterval(tInt); tOn = false; document.getElementById('tBtn').innerHTML = "Start";
             }
         }
-        function pauseSw() { clearInterval(swInterval); swRunning = false; document.getElementById('swBtn').innerText = "Resume"; }
-        function updateSwDisp() {
-            let h=Math.floor(swTime/3600), m=Math.floor((swTime%3600)/60), s=swTime%60;
-            document.getElementById('swDisp').innerText = (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
-        }
-        function stopAndLogSw() {
-            if(swTime === 0) return;
-            clearInterval(swInterval);
-            let end = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
-            let entry = document.createElement('div');
-            entry.innerText = swStartTimeStr + " - " + end + " (" + document.getElementById('swDisp').innerText + ")";
-            document.getElementById('log').prepend(entry);
-            swTime = 0; swRunning = false; updateSwDisp(); document.getElementById('swBtn').innerText = "Start";
+
+        function resetT() { clearInterval(tInt); tOn = false; setT(); document.getElementById('tBtn').innerHTML = "Start"; }
+
+        function updateS() {
+            var h=Math.floor(sTime/3600), m=Math.floor((sTime%3600)/60), s=sTime%60;
+            document.getElementById('swDisp').innerHTML = (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
         }
 
-        // --- BREAK LOGIC ---
-        let breakActive = false, breakTime = 300, breakInterval = null;
-        
-        function triggerBreak() {
-            if(breakActive) return;
-            breakActive = true;
-            
-            // Pause active sessions
-            if(tRunning) toggleTimer(); 
-            if(swRunning) pauseSw();
-            
+        function toggleS() {
+            if(!sOn) {
+                if(sTime === 0) sStart = new Date().toLocaleTimeString();
+                sOn = true; document.getElementById('swBtn').innerHTML = "Running";
+                sInt = setInterval(function(){ sTime++; updateS(); }, 1000);
+            }
+        }
+
+        function pauseS() { clearInterval(sInt); sOn = false; document.getElementById('swBtn').innerHTML = "Resume"; }
+
+        function logS() {
+            if(sTime === 0) return;
+            clearInterval(sInt);
+            var div = document.createElement('div');
+            div.innerHTML = sStart + " (" + document.getElementById('swDisp').innerHTML + ")";
+            document.getElementById('log').insertBefore(div, document.getElementById('log').firstChild);
+            sTime = 0; sOn = false; updateS(); document.getElementById('swBtn').innerHTML = "Start";
+        }
+
+        function runBreak() {
             document.getElementById('breakStatus').style.display = "block";
-            document.getElementById('breakOffBtn').style.display = "inline-block";
-            document.getElementById('breakOnBtn').style.display = "none";
-            
-            breakInterval = setInterval(()=>{
-                breakTime--;
-                let m = Math.floor(breakTime/60), s = breakTime%60;
-                document.getElementById('breakStatus').innerText = "BREAK: "+m+":"+(s<10?'0':'')+s;
-                if(breakTime <= 0) { breakOff(); alert("Break Over!"); }
+            document.getElementById('bOff').style.display = "block";
+            bInt = setInterval(function(){
+                bTime--;
+                var m = Math.floor(bTime/60), s = bTime%60;
+                document.getElementById('breakStatus').innerHTML = "BREAK: "+m+":"+(s<10?'0':'')+s;
+                if(bTime <= 0) stopBreak();
             }, 1000);
         }
 
-        function breakOff() {
-            clearInterval(breakInterval);
-            breakActive = false;
-            breakTime = 300;
+        function stopBreak() {
+            clearInterval(bInt); bTime = 300;
             document.getElementById('breakStatus').style.display = "none";
-            document.getElementById('breakStatus').innerText = "BREAK: 5:00";
-            document.getElementById('breakOffBtn').style.display = "none";
-            document.getElementById('breakOnBtn').style.display = "inline-block";
+            document.getElementById('bOff').style.display = "none";
         }
-
-        // --- CUSTOM TASKS ---
-        function addTask() {
-            let val = document.getElementById('taskInput').value;
-            if(!val) return;
-            let id = "t_" + Date.now();
-            let div = document.createElement('div');
-            div.className = 'item'; div.id = id;
-            div.innerHTML = `<span><input type="checkbox"> ${val}</span><div class="del-btn" onclick="delTask('${id}')">DEL</div>`;
-            document.getElementById('customList').appendChild(div);
-            document.getElementById('taskInput').value = "";
-        }
-        function delTask(id) { let el = document.getElementById(id); el.parentNode.removeChild(el); }
     </script>
 </body>
 </html>
